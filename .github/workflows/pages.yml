@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          npm install --ignore-scripts --no-audit --no-fund --save-exact @arshad-shah/qpdf-wasm@0.1.0
+          npm ci --ignore-scripts --no-audit --no-fund
           node --check app.js
           node --check worker.js
           node --check sw.js
@@ -27,8 +27,10 @@ jobs:
           mkdir -p site/vendor
           cp index.html app.js worker.js sw.js manifest.webmanifest icon.svg site/
           python3 make-icon.py
-          npm audit --omit=dev --json > audit-npm.json || true
+          npm audit --omit=dev --json > audit-npm.json
+          node -e "const a=require('./audit-npm.json'); if(a.error || a.metadata.vulnerabilities.total !== 0) process.exit(1)"
           cp -R node_modules/@arshad-shah/qpdf-wasm/dist/. site/vendor/
+          find node_modules/@arshad-shah/qpdf-wasm -maxdepth 1 -type f -iname '*license*' -exec cp {} site/vendor/ \\;
           test -f site/vendor/index.js
           test -f site/vendor/qpdf.wasm
           node build-precache.mjs
@@ -39,11 +41,15 @@ jobs:
           path: |
             package-lock.json
             audit-npm.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdf-unlock-beta
+          path: site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: false # release blocked pending engine security review
     needs: build
     runs-on: ubuntu-latest
     environment:
