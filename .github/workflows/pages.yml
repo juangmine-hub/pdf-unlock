@@ -21,16 +21,17 @@ jobs:
       - run: |
           npm ci --ignore-scripts --no-audit --no-fund
           node --check app.js
+          node clipboard.test.mjs
           node --check worker.js
           node --check sw.js
           node test.mjs
           mkdir -p site/vendor
-          cp index.html app.js worker.js sw.js manifest.webmanifest icon.svg site/
+          cp index.html app.js clipboard.js worker.js sw.js manifest.webmanifest icon.svg site/
           python3 make-icon.py
           npm audit --omit=dev --json > audit-npm.json
           node -e "const a=require('./audit-npm.json'); if(a.error || a.metadata.vulnerabilities.total !== 0) process.exit(1)"
           cp -R node_modules/@arshad-shah/qpdf-wasm/dist/. site/vendor/
-          find node_modules/@arshad-shah/qpdf-wasm -maxdepth 1 -type f -iname '*license*' -exec cp {} site/vendor/ \\;
+          find node_modules/@arshad-shah/qpdf-wasm -maxdepth 1 -type f -iname '*license*' -exec cp -t site/vendor/ {} +
           test -f site/vendor/index.js
           test -f site/vendor/qpdf.wasm
           node build-precache.mjs
