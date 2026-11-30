@@ -1,14 +1,14 @@
 name: Test and publish PDF Unlock
 on:
   push:
-    branches: [main]
+    branches: [main, develop-v1.0]
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -22,17 +22,28 @@ jobs:
           npm install --ignore-scripts --no-audit --no-fund --save-exact @arshad-shah/qpdf-wasm@0.1.0
           node --check app.js
           node --check worker.js
+          node --check sw.js
           node test.mjs
           mkdir -p site/vendor
-          cp index.html app.js worker.js site/
+          cp index.html app.js worker.js sw.js manifest.webmanifest icon.svg site/
+          python3 make-icon.py
+          npm audit --omit=dev --json > audit-npm.json || true
           cp -R node_modules/@arshad-shah/qpdf-wasm/dist/. site/vendor/
           test -f site/vendor/index.js
           test -f site/vendor/qpdf.wasm
+          node build-precache.mjs
           touch site/.nojekyll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-review
+          path: |
+            package-lock.json
+            audit-npm.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
